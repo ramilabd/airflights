@@ -1,7 +1,5 @@
 """Tests for parsing and comparing partner search responses."""
 
-from pathlib import Path
-
 from airflights.comparison import compare_itineraries
 from airflights.itinerary_parser import DEFAULT_SEARCH_FILES, parse_itineraries
 
