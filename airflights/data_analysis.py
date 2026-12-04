@@ -1,195 +1,141 @@
-# -*- coding: utf8 -*-
-"""Data analysis module."""
+"""Load, filter and rank flight offers."""
 
-from itertools import chain
+from decimal import Decimal
+from typing import Any, Dict, List, Union
 
-from airflights.auxiliary_func import add_total_travel_time, get_flight_weights
+from airflights.auxiliary_func import (
+    add_total_travel_time,
+    get_flight_weights,
+    get_segments,
+)
 from airflights.parser_xml import FILE_PATH, get_xml_tree
 
 
-def get_all_flights():
-    """Get list of all flights with total time flight.
-
-    Returns:
-        list: list of flights, each flight is represented by a dictionary.
-    """
+def get_all_flights() -> List[Dict[str, Any]]:
+    """Return all onward offers with their total travel-time field."""
     root = get_xml_tree(FILE_PATH).getroot()
-    all_flights = []
+    offers = [
+        get_route(flights)
+        for flights in root.xpath("./PricedItineraries/Flights/OnwardPricedItinerary/Flights")
+    ]
+    return [add_total_travel_time(offer) for offer in offers]
 
-    for flights in root.xpath('//OnwardPricedItinerary/Flights'):
-        all_flights.append(get_route(flights))
 
-    return list(map(add_total_travel_time, all_flights))
+def get_route(flights: Any) -> Dict[str, Any]:
+    """Convert an XML Flights node into the legacy API offer structure."""
+    route: Dict[str, Any] = {}
 
-
-def get_route(flights):
-    """Return route from flights.
-
-    Args:
-        flights (object of class 'lxml.etree._Element'): an object containing
-            a description of flights. every flight is a "Flight" tag.
-
-    Returns:
-        dict: "FLight" tags are generated in the route dictionary.
-    """
-    route = {}
-    order = 0
-
-    for flight in flights.iter('Flight'):
-        flight_direction = {}
-        order += 1
-
-        for elem in flight.iter('*'):
-            if elem.tag == 'Flight':
+    for order, flight in enumerate(flights.findall("./Flight"), start=1):
+        segment: Dict[str, str] = {}
+        for element in flight.iter():
+            if element is flight or element.text is None:
                 continue
-            if elem.text is not None:
-                flight_direction[elem.tag] = elem.text.strip()
+            segment[element.tag] = element.text.strip()
+        route["flight{}".format(order)] = segment
 
-        route['flight{0}'.format(order)] = flight_direction
-
-        route['Price'] = {
-            'TicketPrice': flights.find(
-                '../../Pricing/ServiceCharges[@ChargeType="TotalAmount"]',
-            ).text,
-            'Currency': flights.find('../../Pricing').attrib['currency'],
-        }
-
+    pricing_node = flights.find("../../Pricing")
+    total_price = flights.find(
+        '../../Pricing/ServiceCharges[@ChargeType="TotalAmount"]',
+    )
+    route["Price"] = {
+        "TicketPrice": total_price.text.strip() if total_price is not None
+        and total_price.text else None,
+        "Currency": pricing_node.get("currency") if pricing_node is not None
+        else None,
+    }
     return route
 
 
-def get_flights_sorted_price(flights, reverse=False):
-    """Return a list of flights sorted by price.
-
-    Args:
-        flights (list): list of flights, each flight is represented
-            by a dictionary.
-        reverse (bool, optional): defines the sorting order,
-            by default to False - ascending, if True sort in descending order.
-
-    Returns:
-        list: a list of flights sorted by price.
-    """
+def get_flights_sorted_price(
+    flights: List[Dict[str, Any]],
+    reverse: bool = False,
+) -> List[Dict[str, Any]]:
+    """Sort offers by total price."""
     return sorted(
         flights,
-        key=lambda flight: float(flight['Price']['TicketPrice']),
+        key=lambda flight: Decimal(flight["Price"]["TicketPrice"]),
         reverse=reverse,
     )
 
 
-def get_flights_sorted_time(flights, reverse=False):
-    """Return a list of flights sorted by time.
-
-    Args:
-        flights ([type]): list of flights, each flight is represented
-            by a dictionary.
-        reverse (bool, optional): defines the sorting order,
-            by default to False - ascending, if True sort in descending order.
-
-    Returns:
-        list: a list of flights sorted by time.
-    """
+def get_flights_sorted_time(
+    flights: List[Dict[str, Any]],
+    reverse: bool = False,
+) -> List[Dict[str, Any]]:
+    """Sort offers by total travel time."""
     return sorted(
         flights,
-        key=lambda flight: flight['TotalTravelTime'],
+        key=lambda flight: flight["TotalTravelTime"],
         reverse=reverse,
     )
 
 
-def get_flights_filtered_direction(source, destination):
-    """Return a list of flights sorted by directions.
-
-    Args:
-        source (str): name of city (airport) of departure.
-        destination (str): name of city (airport) of arrival.
-
-    Returns:
-        list: a list of flights sorted by destination.
-    """
-    flights = get_all_flights()
-    filtered_flights = []
-
-    for flight in flights:
-        source_in_flight = flight.get('flight1').get('Source')
-
-        if flight.get('flight2'):
-            second_flight = flight.get('flight2')
-        else:
-            second_flight = flight.get('flight1')
-
-        if source_in_flight == source:
-            if second_flight.get('Destination') == destination:
-                filtered_flights.append(flight)
-
-    return filtered_flights
+def get_flights_filtered_direction(
+    source: str,
+    destination: str,
+) -> List[Dict[str, Any]]:
+    """Return offers whose first and final airports match the requested pair."""
+    filtered = []
+    for offer in get_all_flights():
+        segments = get_segments(offer)
+        if segments and (
+            segments[0].get("Source") == source
+            and segments[-1].get("Destination") == destination
+        ):
+            filtered.append(offer)
+    return filtered
 
 
-def get_all_routes(return_set_airports=False):
-    """Return all possible routes or a set of airport names.
+def get_all_routes(
+    return_set_airports: bool = False,
+) -> Union[List[Dict[str, Any]], set]:
+    """Return unique routes or the set of airport codes."""
+    routes = {}
+    airports = set()
 
-        With an indication of the place of departure, transfer and destination
-        or a set of airport names.
+    for offer in get_all_flights():
+        segments = get_segments(offer)
+        if not segments:
+            continue
 
-    Args:
-        return_set_airports (bool): by default, False. Returns a list of
-            dictionaries. The data type is a list.
-            If True, it returns a set of airport names,
-            such as {'DXB', 'BKK', '...', }. Data type set.
+        airports.update(segment.get("Source") for segment in segments)
+        airports.update(segment.get("Destination") for segment in segments)
 
-    Returns:
-        list or set: list of routes, each route is represented by a dictionary
-            of the form {'Source': ..., 'Transfer': ..., 'Destination': ...}.
-            Set of airport names such as {'DXB', 'BKK', '...', }.
-    """
-    all_routes = []
+        route: Dict[str, Any] = {
+            "Source": segments[0]["Source"],
+            "Destination": segments[-1]["Destination"],
+        }
+        if len(segments) == 2:
+            route["Transfer"] = segments[0]["Destination"]
+        elif len(segments) > 2:
+            route["Transfers"] = [
+                segment["Destination"] for segment in segments[:-1]
+            ]
 
-    for flight in get_all_flights():
-        source = flight.get('flight1').get('Source')
-        destination = flight.get('flight1').get('Destination')
-
-        if flight.get('flight2') is None:
-            all_routes.append({
-                'Source': source,
-                'Destination': destination,
-            })
-        else:
-            all_routes.append({
-                'Source': source,
-                'Transfer': destination,
-                'Destination': flight.get('flight2').get('Destination'),
-            })
+        route_key = (
+            route["Source"],
+            tuple(route.get("Transfers", [route.get("Transfer")])
+                  if "Transfer" in route or "Transfers" in route else ()),
+            route["Destination"],
+        )
+        routes[route_key] = route
 
     if return_set_airports:
-        airports = (list(route.values()) for route in all_routes)
-        return set(chain(*airports))
-
-    all_routes = (tuple(route.items()) for route in all_routes)
-    return [dict(route) for route in set(all_routes)]
+        return airports
+    return [routes[key] for key in sorted(routes)]
 
 
-def get_optimal_route(source, destination, count=10):
-    """Return optimal flight routes by time and price.
-
-    Args:
-        source (str): name of city (airport) of departure.
-        destination (str): name of city (airport) of arrival.
-        count (int, optional): the number of flights to be returned.
-
-    Returns:
-        list: a list of optimal flights by time and price.
-    """
-    sort_flight_time = get_flights_sorted_time(get_flights_filtered_direction(
-        source,
-        destination,
-    ))
-    sort_flight_price = get_flights_sorted_price(get_flights_filtered_direction(
-        source,
-        destination,
-    ))
-
-    flight_weights = get_flight_weights(sort_flight_time, sort_flight_price)
-
-    optimal_route = []
-    for flight, _ in sorted(flight_weights, key=lambda pair: pair[1])[:count]:
-        optimal_route.append(flight)
-
-    return optimal_route
+def get_optimal_route(
+    source: str,
+    destination: str,
+    count: int = 10,
+) -> List[Dict[str, Any]]:
+    """Rank offers by the sum of their price and duration positions."""
+    filtered = get_flights_filtered_direction(source, destination)
+    by_time = get_flights_sorted_time(filtered)
+    by_price = get_flights_sorted_price(filtered)
+    weights = get_flight_weights(by_time, by_price)
+    return [
+        flight
+        for flight, _ in sorted(weights, key=lambda pair: pair[1])[:count]
+    ]
