@@ -2,9 +2,7 @@
 """Flask application module."""
 
 from airflights.auxiliary_func import formatting_time
-
 from airflights.comparison import compare_itineraries
-from airflights.itinerary_parser import DEFAULT_SEARCH_FILES, parse_itineraries
 from airflights.data_analysis import (
     get_all_flights,
     get_all_routes,
@@ -13,6 +11,7 @@ from airflights.data_analysis import (
     get_flights_sorted_time,
     get_optimal_route,
 )
+from airflights.itinerary_parser import DEFAULT_SEARCH_FILES, parse_itineraries
 from flask import Flask, make_response, redirect, render_template
 from flask_restful import Api, Resource
 
@@ -138,12 +137,14 @@ class Direction(Resource):
         Returns:
             list: list of flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
 
         if source in airports and destination in airports:
             return formatting_time(get_flights_filtered_direction(
                 source,
                 destination,
+                flights,
             )), 200
         return [], 404
 
@@ -176,13 +177,15 @@ class SortedPrice(Resource):
         Returns:
             list: list of flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
 
         if source in airports and destination in airports:
             return formatting_time(get_flights_sorted_price(
                 get_flights_filtered_direction(
                     source,
                     destination,
+                    flights,
                 ))), 200
         return [], 404
 
@@ -215,13 +218,15 @@ class SortedTime(Resource):
         Returns:
             list: list of flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
 
         if source in airports and destination in airports:
             return formatting_time(get_flights_sorted_time(
                 get_flights_filtered_direction(
                     source,
                     destination,
+                    flights,
                 ))), 200
         return [], 404
 
@@ -254,10 +259,13 @@ class OptimalRoutes(Resource):
         Returns:
             list: list of optimal flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
 
         if source in airports and destination in airports:
-            return formatting_time(get_optimal_route(source, destination)), 200
+            return formatting_time(
+                get_optimal_route(source, destination, flights=flights),
+            ), 200
         return [], 404
 
 
