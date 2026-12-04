@@ -43,3 +43,6 @@ jobs:
 
       - name: Run tests with coverage
         run: poetry run pytest --cov=airflights --cov-report=term-missing
+
+      - name: Build Docker image
+        run: docker build --tag airflights:ci .
