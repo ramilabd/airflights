@@ -32,8 +32,18 @@ def test_compare_searches_matches_outbound_and_detects_changes():
     assert result["summary"]["before"] == 200
     assert result["summary"]["after"] == 172
     assert result["summary"]["changed"] > 0
-    assert result["summary"]["added"] + result["summary"]["unchanged"] <= 172
-    assert result["summary"]["removed"] + result["summary"]["unchanged"] <= 200
+    assert (
+        result["summary"]["added"]
+        + result["summary"]["changed"]
+        + result["summary"]["unchanged"]
+        == result["summary"]["after"]
+    )
+    assert (
+        result["summary"]["removed"]
+        + result["summary"]["changed"]
+        + result["summary"]["unchanged"]
+        == result["summary"]["before"]
+    )
 
 
 def test_compare_itineraries_reports_price_and_schedule_changes():
