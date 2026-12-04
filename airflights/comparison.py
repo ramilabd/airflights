@@ -12,8 +12,6 @@ def _signature(itinerary: Dict[str, Any]) -> Tuple[Any, ...]:
     # mutable conditions, so a round-trip offer can match a one-way offer.
     return tuple(
         (
-            segment.get("CarrierCode"),
-            segment.get("FlightNumber"),
             segment.get("Source"),
             segment.get("Destination"),
         )
