@@ -57,3 +57,19 @@ jobs:
 
       - name: Build Docker image
         run: docker build --tag airflights:ci .
+
+      - name: Smoke-test Docker container
+        run: |
+          docker run --detach --name airflights-smoke --publish 8000:8000 airflights:ci
+          for attempt in $(seq 1 10); do
+            if curl --fail --silent http://127.0.0.1:8000/ > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs airflights-smoke
+          exit 1
+
+      - name: Stop Docker container
+        if: always()
+        run: docker rm --force airflights-smoke || true
