@@ -2,6 +2,7 @@
 """Sorting verification module."""
 
 
+from airflights.auxiliary_func import get_segments
 from airflights.data_analysis import (
     get_flights_filtered_direction,
     get_flights_sorted_price,
@@ -85,14 +86,20 @@ def is_correct_filtered_by_direction(all_flights, get_routes_in_parts):
             is incorrect.
     """
     for route in get_routes_in_parts:
-        sort_flights_by_source_destination = get_flights_filtered_direction(
-            route['Source'],
-            route['Destination'],
+        actual = get_flights_filtered_direction(
+            route["Source"],
+            route["Destination"],
         )
-        return count_flights(
-            all_flights,
-            sort_flights_by_source_destination,
-        ) == len(sort_flights_by_source_destination)
+        expected = [
+            flight for flight in all_flights
+            if get_segments(flight)
+            and get_segments(flight)[0].get("Source") == route["Source"]
+            and get_segments(flight)[-1].get("Destination")
+            == route["Destination"]
+        ]
+        if actual != expected:
+            return False
+    return True
 
 
 def count_flights(first_sequence, second_sequence):
