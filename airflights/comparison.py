@@ -52,6 +52,18 @@ def _segment_changes(before: List[Dict[str, Any]],
             "before": len(before),
             "after": len(after),
         })
+        if len(before) > len(after):
+            changes.append({
+                "field": "{}.segments_removed".format(direction),
+                "before": before[len(after):],
+                "after": [],
+            })
+        else:
+            changes.append({
+                "field": "{}.segments_added".format(direction),
+                "before": [],
+                "after": after[len(before):],
+            })
     return changes
 
 
