@@ -46,7 +46,7 @@ The API is available at [http://localhost:8000](http://localhost:8000).
 
 ## API
 
-All endpoints use HTTP GET and return JSON, except the home page.
+All API endpoints use HTTP GET and return JSON. The home page returns HTML, while `/docs` redirects to this repository.
 
 | Endpoint | Description |
 | --- | --- |
@@ -77,7 +77,7 @@ The comparison response contains:
 - `changed` — matched outbound offers with a list of changed fields;
 - `unchanged` — matched offers with no detected changes.
 
-Offers are matched by the ordered outbound flight legs (carrier, flight number and airport pair). This intentionally allows a round-trip offer to match a one-way offer: the presence or absence of the return itinerary is then reported as a change, rather than incorrectly classifying both offers as unrelated. Schedule, booking class, fare basis, ticket type, warnings and passenger fare breakdowns are compared separately.
+Offers are matched by the ordered sequence of outbound airport pairs. This intentionally allows a round-trip offer to match a one-way offer: the presence or absence of the return itinerary is then reported as a change, rather than incorrectly classifying both offers as unrelated. Schedule, booking class, fare basis, ticket type, warnings and passenger fare breakdowns are compared separately.
 
 The summary counts are calculated from the XML files at runtime; they are not hard-coded.
 
