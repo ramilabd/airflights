@@ -8,8 +8,9 @@ packages = [{ include = "airflights" }]
 
 [tool.poetry.dependencies]
 python = "^3.12"
-flask = "^3.1.1"
+flask = "^2.3.3"
 flask-restful = "^0.3.10"
+werkzeug = "^2.3.8"
 gunicorn = "^23.0.0"
 lxml = "^6.0.2"
 
