@@ -1,59 +1,33 @@
-# -*- coding:utf-8 -*-
-"""Module parsing xml-file."""
+"""Load XML search responses with a path-aware cache."""
 
-
-import hashlib
-from functools import lru_cache, partial
+from functools import lru_cache
+from pathlib import Path
+from typing import Union
 
 from lxml import etree
 
-FILE_PATH = './airflights/data/RS_Via-3.xml'
+
+PathLike = Union[str, Path]
+FILE_PATH = Path(__file__).resolve().parent / "data" / "RS_Via-3.xml"
 
 
-def count_bytes(fileobject, mv):
-    """Return the read bytes of the object.
+@lru_cache(maxsize=4)
+def _parse_xml_file(
+    file_path: str,
+    modified_ns: int,
+    file_size: int,
+) -> etree._ElementTree:
+    """Parse a file once per path/version.
 
-    Args:
-        fileobject (_io.FileIO): FileIO (return function "open()")
-        mv (bytearray): bytes-like object
-
-    Returns:
-        (int): count bytes of fileobject.
+    The stat values are part of the cache key, so replacing a source file
+    invalidates the cached tree without hashing the entire XML on each request.
     """
-    return fileobject.readinto(mv)
+    parser = etree.XMLParser(resolve_entities=False, no_network=True)
+    return etree.parse(file_path, parser)
 
 
-def sha256sum(file_path):
-    """Return the calculated hash of the file.
-
-    Args:
-        file_path (str): path to xml file.
-
-    Returns:
-        hash (str): hash of file.
-    """
-    hash256 = hashlib.sha256()
-    mv = memoryview(bytearray(128 * 1024))
-
-    with open(file_path, 'rb', buffering=0) as fileobject:
-        partial_count_bytes = partial(count_bytes, fileobject, mv)
-        for num in iter(partial_count_bytes, 0):
-            hash256.update(mv[:num])
-        return hash256.hexdigest()
-
-
-@lru_cache
-def get_xml_tree(file_hash):
-    """Return tree of xml file (file object).
-
-    Memoizes file parsing xml data. If the file has not been modified,
-    it returns the file object from memory, otherwise it reads the
-    file, saves it and returns it.
-
-    Args:
-        file_hash (str): hash of the xml-file.
-
-    Returns:
-        ElementTree: tree of xml file (file object).
-    """
-    return etree.parse(FILE_PATH)
+def get_xml_tree(file_path: PathLike = FILE_PATH) -> etree._ElementTree:
+    """Return a cached XML tree for the requested file."""
+    path = Path(file_path).expanduser().resolve()
+    stat = path.stat()
+    return _parse_xml_file(str(path), stat.st_mtime_ns, stat.st_size)
