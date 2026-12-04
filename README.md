@@ -79,22 +79,7 @@ The comparison response contains:
 
 Offers are matched by the ordered outbound flight legs (carrier, flight number and airport pair). This intentionally allows a round-trip offer to match a one-way offer: the presence or absence of the return itinerary is then reported as a change, rather than incorrectly classifying both offers as unrelated. Schedule, booking class, fare basis, ticket type, warnings and passenger fare breakdowns are compared separately.
 
-Example summary:
-
-```json
-{
-  "summary": {
-    "before": 200,
-    "after": 172,
-    "added": 0,
-    "removed": 0,
-    "changed": 0,
-    "unchanged": 0
-  }
-}
-```
-
-The numeric values above illustrate the response shape; actual counts are calculated from the XML files.
+The summary counts are calculated from the XML files at runtime; they are not hard-coded.
 
 ## Project structure
 
