@@ -2,6 +2,9 @@
 """Flask application module."""
 
 from airflights.auxiliary_func import formatting_time
+
+from airflights.comparison import compare_itineraries
+from airflights.itinerary_parser import DEFAULT_SEARCH_FILES, parse_itineraries
 from airflights.data_analysis import (
     get_all_flights,
     get_all_routes,
@@ -258,10 +261,22 @@ class OptimalRoutes(Resource):
         return [], 404
 
 
+
+
+class SearchComparison(Resource):
+    """Compare the two partner search responses supplied with the project."""
+
+    def get(self):
+        before = parse_itineraries(DEFAULT_SEARCH_FILES["round_trip"])
+        after = parse_itineraries(DEFAULT_SEARCH_FILES["one_way"])
+        return compare_itineraries(before, after), 200
+
+
 api.add_resource(MainPage, '/', endpoint='mainpage')
 api.add_resource(Docs, '/docs', endpoint='docs')
 api.add_resource(Flights, '/all_flights', endpoint='flights')
 api.add_resource(Routes, '/all_routes', endpoint='routes')
+api.add_resource(SearchComparison, '/compare_searches', endpoint='comparison')
 api.add_resource(
     Direction,
     '/all_flights/sorted_by_direction/<source>/<destination>',
