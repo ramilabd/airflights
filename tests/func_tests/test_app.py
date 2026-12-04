@@ -111,11 +111,12 @@ def test_sorting_classes(test_client, get_routes_in_parts):
         '/all_flights/optimal_routes/<source>/<destination>',
     ]
 
-    for url in urls:
+    for url_template in urls:
         for route in get_routes_in_parts:
-            url = url.replace('<source>', route.get('Source')).replace(
-                '<destination>',
-                route.get('Destination'),
+            url = url_template.replace(
+                "<source>", route.get("Source"),
+            ).replace(
+                "<destination>", route.get("Destination"),
             )
 
             response_json = test_client.get(url)
