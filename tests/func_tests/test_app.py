@@ -111,11 +111,12 @@ def test_sorting_classes(test_client, get_routes_in_parts):
         '/all_flights/optimal_routes/<source>/<destination>',
     ]
 
-    for url in urls:
+    for url_template in urls:
         for route in get_routes_in_parts:
-            url = url.replace('<source>', route.get('Source')).replace(
-                '<destination>',
-                route.get('Destination'),
+            url = url_template.replace(
+                "<source>", route.get("Source"),
+            ).replace(
+                "<destination>", route.get("Destination"),
             )
 
             response_json = test_client.get(url)
@@ -184,3 +185,55 @@ def is_corresponds_to_jsonscheme(response_json):
             is_json_valide = False
 
     return is_json_valide
+
+
+
+def test_sorting_endpoints_support_descending_order(test_client):
+    price_response = test_client.get(
+        "/all_flights/sorted_by_price/DXB/BKK?order=desc",
+    )
+    time_response = test_client.get(
+        "/all_flights/sorted_by_time/DXB/BKK?order=desc",
+    )
+
+    assert price_response.status_code == 200
+    assert time_response.status_code == 200
+
+    prices = [
+        float(flight["Price"]["TicketPrice"])
+        for flight in price_response.get_json()
+    ]
+    assert prices == sorted(prices, reverse=True)
+
+    durations = [
+        parse_duration(flight["TotalTravelTime"])
+        for flight in time_response.get_json()
+    ]
+    assert durations == sorted(durations, reverse=True)
+
+
+def test_sorting_endpoints_reject_unknown_order(test_client):
+    response = test_client.get(
+        "/all_flights/sorted_by_price/DXB/BKK?order=random",
+    )
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "order must be 'asc' or 'desc'"
+
+
+def parse_duration(value):
+    """Convert the string form of timedelta to a comparable timedelta."""
+    from datetime import timedelta
+
+    days = 0
+    if "day" in value:
+        day_part, value = value.split(", ", maxsplit=1)
+        days = int(day_part.split()[0])
+
+    hours, minutes, seconds = value.split(":")
+    return timedelta(
+        days=days,
+        hours=int(hours),
+        minutes=int(minutes),
+        seconds=float(seconds),
+    )

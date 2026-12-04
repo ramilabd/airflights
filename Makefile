@@ -1,23 +1,26 @@
 install:
-	poetry install
+	poetry lock
+	poetry install --with dev
 
 start-app: selfcheck lint test
-	@export FLASK_APP=airflights/app;	export FLASK_ENV=development;	poetry run python -m airflights.app
+	poetry run python -m airflights.app
 
 lint:
-	poetry run flake8 airflights tests
+	poetry run ruff check airflights tests
+
+format:
+	poetry run ruff format airflights tests
 
 test:
 	poetry run pytest -v
 
 test-coverage:
-	poetry run pytest --cov=airflights --cov-report xml tests/
+	poetry run pytest --cov=airflights --cov-report=term-missing
 
 selfcheck:
 	poetry check
 
 dev-start:
-	@export FLASK_APP=airflights/app;	export FLASK_ENV=development;	poetry run python -m airflights.app
+	poetry run python -m airflights.app
 
-
-.PHONY: install test tests lint selfcheck check
+.PHONY: install start-app lint format test test-coverage selfcheck dev-start

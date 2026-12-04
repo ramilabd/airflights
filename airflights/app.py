@@ -2,6 +2,7 @@
 """Flask application module."""
 
 from airflights.auxiliary_func import formatting_time
+from airflights.comparison import compare_itineraries
 from airflights.data_analysis import (
     get_all_flights,
     get_all_routes,
@@ -10,7 +11,8 @@ from airflights.data_analysis import (
     get_flights_sorted_time,
     get_optimal_route,
 )
-from flask import Flask, make_response, redirect, render_template
+from airflights.itinerary_parser import DEFAULT_SEARCH_FILES, parse_itineraries
+from flask import Flask, make_response, redirect, render_template, request
 from flask_restful import Api, Resource
 
 app = Flask(__name__.split('.')[0])
@@ -135,12 +137,14 @@ class Direction(Resource):
         Returns:
             list: list of flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
 
         if source in airports and destination in airports:
             return formatting_time(get_flights_filtered_direction(
                 source,
                 destination,
+                flights,
             )), 200
         return [], 404
 
@@ -173,14 +177,22 @@ class SortedPrice(Resource):
         Returns:
             list: list of flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
+
+        order = request.args.get("order", "asc").lower()
+        if order not in {"asc", "desc"}:
+            return {"error": "order must be 'asc' or 'desc'"}, 400
 
         if source in airports and destination in airports:
             return formatting_time(get_flights_sorted_price(
                 get_flights_filtered_direction(
                     source,
                     destination,
-                ))), 200
+                    flights,
+                ),
+                reverse=order == "desc",
+            )), 200
         return [], 404
 
 
@@ -212,14 +224,22 @@ class SortedTime(Resource):
         Returns:
             list: list of flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
+
+        order = request.args.get("order", "asc").lower()
+        if order not in {"asc", "desc"}:
+            return {"error": "order must be 'asc' or 'desc'"}, 400
 
         if source in airports and destination in airports:
             return formatting_time(get_flights_sorted_time(
                 get_flights_filtered_direction(
                     source,
                     destination,
-                ))), 200
+                    flights,
+                ),
+                reverse=order == "desc",
+            )), 200
         return [], 404
 
 
@@ -251,17 +271,32 @@ class OptimalRoutes(Resource):
         Returns:
             list: list of optimal flights.
         """
-        airports = get_all_routes(return_set_airports=True)
+        flights = get_all_flights()
+        airports = get_all_routes(return_set_airports=True, flights=flights)
 
         if source in airports and destination in airports:
-            return formatting_time(get_optimal_route(source, destination)), 200
+            return formatting_time(
+                get_optimal_route(source, destination, flights=flights),
+            ), 200
         return [], 404
+
+
+
+
+class SearchComparison(Resource):
+    """Compare the two partner search responses supplied with the project."""
+
+    def get(self):
+        before = parse_itineraries(DEFAULT_SEARCH_FILES["round_trip"])
+        after = parse_itineraries(DEFAULT_SEARCH_FILES["one_way"])
+        return compare_itineraries(before, after), 200
 
 
 api.add_resource(MainPage, '/', endpoint='mainpage')
 api.add_resource(Docs, '/docs', endpoint='docs')
 api.add_resource(Flights, '/all_flights', endpoint='flights')
 api.add_resource(Routes, '/all_routes', endpoint='routes')
+api.add_resource(SearchComparison, '/compare_searches', endpoint='comparison')
 api.add_resource(
     Direction,
     '/all_flights/sorted_by_direction/<source>/<destination>',

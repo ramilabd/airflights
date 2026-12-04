@@ -1,27 +1,37 @@
 [tool.poetry]
-authors = ["ramilabd <ramsmart@mail.ru>"]
-description = "Airflights - this is a web service for finding air tickets."
 name = "airflights"
-version = "2.2.2"
+version = "3.0.0"
+description = "REST API for exploring and comparing flight search results."
+authors = ["Ramil Abdurakhmanov <ramsmart@mail.ru>"]
+readme = "README.md"
+packages = [{ include = "airflights" }]
 
 [tool.poetry.dependencies]
-Flask = "^2.0.1"
-Flask-RESTful = "^0.3.9"
-gunicorn = "^20.1.0"
-lxml = "^4.6.3"
-python = "^3.8"
+python = "^3.12"
+flask = "^3.1.3"
+flask-restful = "^0.3.10"
+werkzeug = "^3.1.9"
+gunicorn = "^23.0.0"
+lxml = "^6.1.3"
 
-[tool.poetry.dev-dependencies]
-add-trailing-comma = "^2.1.0"
-autopep8 = "^1.5.7"
-coverage = "^6.0.1"
-isort = "^5.9.3"
-jsonschema = "^4.1.0"
-pipreqs = "^0.4.11"
-pytest = "^6.2.4"
-pytest-cov = "^3.0.0"
-wemake-python-styleguide = "^0.15.3"
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3.5"
+pytest-cov = "^6.2.1"
+jsonschema = "^4.24.0"
+ruff = "^0.11.0"
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
 
 [build-system]
+requires = ["poetry-core>=2.0.0"]
 build-backend = "poetry.core.masonry.api"
-requires = ["poetry-core>=1.0.0"]

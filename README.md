@@ -1,179 +1,119 @@
 # Airflights
 
-[![Maintainability](https://api.codeclimate.com/v1/badges/42b4bf75465a522d573b/maintainability)](https://codeclimate.com/github/ramilabd/airflights/maintainability)
-[![Test Coverage](https://api.codeclimate.com/v1/badges/42b4bf75465a522d573b/test_coverage)](https://codeclimate.com/github/ramilabd/airflights/test_coverage)
-![TestLint](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml/badge.svg)
-[![Build Status](https://app.travis-ci.com/ramilabd/airflights.svg?branch=develop)](https://app.travis-ci.com/ramilabd/airflights)
-[![wemake-python-styleguide](https://img.shields.io/badge/style-wemake-000000.svg)](https://github.com/wemake-services/wemake-python-styleguide)
-[![wakatime](https://wakatime.com/badge/github/ramilabd/airflights.svg)](https://wakatime.com/badge/github/ramilabd/airflights)
-[![Updates](https://pyup.io/repos/github/ramilabd/airflights/shield.svg)](https://pyup.io/repos/github/ramilabd/airflights/)
-[![Python 3](https://pyup.io/repos/github/ramilabd/airflights/python-3-shield.svg)](https://pyup.io/repos/github/ramilabd/airflights/)
+[![CI](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml/badge.svg?branch=refactor%2Fmodernize-airflights)](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml?query=branch%3Arefactor%2Fmodernize-airflights)
+[![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Airflights - this is a web service for finding air tickets.
+A Flask REST API for exploring flight offers from Aviasales partner-search XML responses.
 
-Works on [Flask](https://flask.palletsprojects.com/en/2.0.x/) and [Flask-restful](https://flask-restful.readthedocs.io/en/latest/)
+The project was originally created as a solution to the [Aviasales backend Python test assignment](https://github.com/Hexlet/ru-test-assignments/tree/main/backend/python/aviasales). It covers three tasks from the assignment:
 
-Deployed on [Heroku](https://airflights.herokuapp.com/)
+- list flight options between airports;
+- identify and rank the cheapest, most expensive, fastest, longest and balanced options;
+- compare two search responses and explain which offers, schedules and fare conditions changed.
 
-# Features
+## Tech stack
 
-- Choosing the flight direction
-- The most expensive/cheapest flight
-- The fastest/longest and optimal flight options
+- Python 3.12+
+- Flask and Flask-RESTful
+- lxml for secure XML parsing
+- pytest and pytest-cov
+- Ruff
+- Docker and Docker Compose
 
-# Examples
+## Quick start
 
-A simple example request:
+### Run locally with Poetry
 
-```
-  https://airflights.herokuapp.com/all_flights
-```
+```bash
+git clone https://github.com/ramilabd/airflights.git
+cd airflights
 
-Returns the response:
-
-```json
-[{"flight1": {"Carrier": "AirIndia", "FlightNumber": "996", "Source": "DXB", "Destination": "DEL", "DepartureTimeStamp": "2018-10-22T0005", "ArrivalTimeStamp": "2018-10-22T0445", "Class": "G", "NumberOfStops": "0", "FareBasis": "2820231f40c802-03e6-4655-9ece-0fb1ad670b5c@@$255_D .......]
-```
-
-Request with parameters:
-
-```
-  https://airflights.herokuapp.com/all_flights/optimal_routes/DXB/BKK
+poetry lock
+poetry install --with dev
+poetry run python -m airflights.app
 ```
 
-Returns the response:
+The API is available at [http://localhost:5000](http://localhost:5000).
 
-```json
-[{"flight1": {"Carrier": "JetAirways", "FlightNumber": "537", "Source": "DXB", "Destination": "BOM", "DepartureTimeStamp": "2018-10-22T1845", "ArrivalTimeStamp": "2018-10-22T2330", "Class": "V", "NumberOfStops": "0", "FareBasis": "2820231f40c802-03e6-4655-9ece-0fb1ad670b5c@@$255_DXB_BOM_537_6_18:45_$255_BOM_BKK_62_6_01:05_$255_BKK_BOM_61_6_08:55_$255_BOM_DXB_538_6_15:40__A2_0_0", "TicketType": "E"}, "Price": {"TicketPrice": "647.40", .... ]
+### Run with Docker
+
+```bash
+docker compose up --build
 ```
 
-# Documentation
+The API is available at [http://localhost:8000](http://localhost:8000).
 
-## Request methods
+## API
 
-Only the GET HTTP method is used.
+All API endpoints use HTTP GET and return JSON. The home page returns HTML, while `/docs` redirects to this repository.
 
-## Response
+| Endpoint | Description |
+| --- | --- |
+| `/` | Project landing page |
+| `/docs` | Redirect to this repository |
+| `/all_flights` | All offers from the round-trip search file |
+| `/all_routes` | Unique airport routes represented by the offers |
+| `/all_flights/sorted_by_direction/{source}/{destination}` | Offers for an airport pair |
+| `/all_flights/sorted_by_price/{source}/{destination}?order=asc` | Offers ordered by total price |
+| `/all_flights/sorted_by_time/{source}/{destination}?order=asc` | Offers ordered by total travel time |
+| `/all_flights/optimal_routes/{source}/{destination}` | Balanced offers ranked by combined price and time positions |
+| `/compare_searches` | Compare the two bundled partner-search responses |
 
-Returns a response in JSON format. If there is no data, returns an empty JSON and status code 404.
+Airport codes use the three-letter IATA format, for example `DXB` and `BKK`. The optional `order` query parameter accepts `asc` (default) or `desc`.
 
-## Endpoints:
+### Compare two searches
 
-All our API’s are prefixed with `https://airflights.herokuapp.com`.
+`GET /compare_searches` compares the bundled files:
 
-```
-  /docs
-```
+- `airflights/data/RS_Via-3.xml` — search with onward and return itineraries;
+- `airflights/data/RS_ViaOW.xml` — one-way search.
 
-Redirect to web service documentation page.
+The comparison response contains:
 
-```
-  /all_flights
-```
+- `summary` — counts before and after, plus added, removed, changed and unchanged offers;
+- `added` — offers found only in the second search;
+- `removed` — offers found only in the first search;
+- `changed` — matched outbound offers with a list of changed fields;
+- `unchanged` — matched offers with no detected changes.
 
-Return JSON: all possible flights. Example of flights representation:
+Offers are matched by the ordered sequence of outbound airport pairs. This intentionally allows a round-trip offer to match a one-way offer: the presence or absence of the return itinerary is then reported as a change, rather than incorrectly classifying both offers as unrelated. Schedule, booking class, fare basis, ticket type, warnings and passenger fare breakdowns are compared separately.
 
-```json
-{
-  "flight1": {
-    "Carrier": "AirIndia",
-    "FlightNumber": "996",
-    "Source": "DXB",
-    "Destination": "DEL",
-    "DepartureTimeStamp": "2018-10-22T0005",
-    "ArrivalTimeStamp": "2018-10-22T0445",
-    "Class": "G",
-    "NumberOfStops": "0",
-    "FareBasis": "2820231f40c802-03e6-4655-9ece-0fb1ad670b5c@@$255_DXB_DEL_996_9_00:05_$255_DEL_BKK_332_9_13:50_$255_BKK_DEL_333_9_08:50_$255_DEL_DXB_995_9_20:40__A2_0_0",
-    "TicketType": "E"
-  },
-  "Price": {
-    "TicketPrice": "546.80",
-    "Currency": "SGD"
-  },
-  "flight2": {
-    "Carrier": "AirIndia",
-    "FlightNumber": "332",
-    "Source": "DEL",
-    "Destination": "BKK",
-    "DepartureTimeStamp": "2018-10-22T1350",
-    "ArrivalTimeStamp": "2018-10-22T1935",
-    "Class": "G",
-    "NumberOfStops": "0",
-    "FareBasis": "2820231f40c802-03e6-4655-9ece-0fb1ad670b5c@@$255_DXB_DEL_996_9_00:05_$255_DEL_BKK_332_9_13:50_$255_BKK_DEL_333_9_08:50_$255_DEL_DXB_995_9_20:40__A2_0_0",
-    "TicketType": "E"
-  },
-  "TotalTravelTime": "19:30:00"
-}
+The summary counts are calculated from the XML files at runtime; they are not hard-coded.
+
+## Project structure
+
+```text
+airflights/
+├── data/                   # Partner XML search responses
+├── templates/              # Flask landing page
+├── app.py                  # HTTP resources and routes
+├── auxiliary_func.py       # Shared helpers for the legacy API
+├── comparison.py           # Search-result comparison
+├── data_analysis.py        # Filtering, sorting and route ranking
+├── itinerary_parser.py     # Parsing complete onward/return itineraries
+└── parser_xml.py           # XML loader used by the legacy API
+
+tests/
+├── func_tests/
+└── unit_tests/
 ```
 
-```
-  /all_routes
-```
+## Development
 
-Return JSON: all possible flight routes. Example of route representation:
+Run tests and static checks:
 
-```json
-{
-  "Source": "DXB",
-  "Transfer": "DEL",
-  "Destination": "BKK"
-}
+```bash
+poetry run pytest --cov=airflights --cov-report=term-missing
+poetry run ruff check airflights tests
 ```
 
-Filters flights by destinations:
+GitHub Actions runs the checks on Python 3.12 for pushes to the main development branches and pull requests to `main`.
 
-```
-  /all_flights/sorted_by_direction/<source>/<destination>
-```
+## Notes on source data
 
-Sorts flights by price:
+The supplied XML timestamps do not contain UTC offsets or airport time-zone identifiers. The application preserves the source timestamps and does not invent time-zone conversions. Any elapsed-time calculation based on these values should therefore be interpreted in the context of the partner data's timestamp convention.
 
-```
-  /all_flights/sorted_by_price/<source>/<destination>
-```
+## License
 
-Sorts flights by travel time:
-
-```
-  /all_flights/sorted_by_time/<source>/<destination>
-```
-
-Returns optimal routes by price and travel time:
-
-```
-  /all_flights/optimal_routes/<source>/<destination>
-```
-
-`<source>` - departure airport, IATA Airport Code is a three-letter unique identifier. Three uppercase Latin characters.
-
-`<destination>` - arrival airport, IATA Airport Code is a three-letter unique identifier. Three uppercase Latin characters.
-
-# Description of the test task
-
-This project is a variant of the solution of the [test task](https://github.com/KosyanMedia/test-tasks/tree/master/assisted_team) to the company's assistant team [Aviasales](https://www.aviasales.ru/?origin=REN)
-
-# Contacts
-
-[Account in Hexlet](https://ru.hexlet.io/ramilabd).
-
-[LinkedIn](https://www.linkedin.com/in/%D1%80%D0%B0%D0%BC%D0%B8%D0%BB%D1%8C-%D0%B0%D0%B1%D0%B4%D1%83%D1%80%D0%B0%D1%85%D0%BC%D0%B0%D0%BD%D0%BE%D0%B2-510793b4/)
-
-[Account in Slack](https://hexlet-ru.slack.com/U01611HB7U3)
-
-email: rramil.abd@gmail.com
-
-# Gratitude
-
-This project was implemented thanks to the knowledge gained in programming courses [Hexlet](https://ru.hexlet.io). This is a cool resource for learning programming on the Internet. Excellent presentation of information, brain-blowing tasks, complex projects and a cool community. Thanks Hexlet! I'm still studying there. My Projects:
-
-- [python-project-lvl1](https://github.com/ramilabd/python-project-lvl1) - completed
-- [python-project-lvl2](https://github.com/ramilabd/python-project-lvl2) - at work
-
-Also many thanks to the community [Хекслет Комьюнити](hexlet-ru.slack.com) in Slack, for your answers to my stupid questions :)
-
-# License
-
-Copyright Ramil Abdurakhmanov, 2021.
-
-Distributed under the terms of the MIT license, pytest is free and open source software.
+Distributed under the MIT License. See [LICENSE](LICENSE).
