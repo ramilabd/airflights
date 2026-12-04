@@ -55,8 +55,8 @@ All endpoints use HTTP GET and return JSON, except the home page.
 | `/all_flights` | All offers from the round-trip search file |
 | `/all_routes` | Unique airport routes represented by the offers |
 | `/all_flights/sorted_by_direction/{source}/{destination}` | Offers for an airport pair |
-| `/all_flights/sorted_by_price/{source}/{destination}?order=asc|desc` | Offers ordered by total price |
-| `/all_flights/sorted_by_time/{source}/{destination}?order=asc|desc` | Offers ordered by total travel time |
+| `/all_flights/sorted_by_price/{source}/{destination}?order=asc` | Offers ordered by total price |
+| `/all_flights/sorted_by_time/{source}/{destination}?order=asc` | Offers ordered by total travel time |
 | `/all_flights/optimal_routes/{source}/{destination}` | Balanced offers ranked by combined price and time positions |
 | `/compare_searches` | Compare the two bundled partner-search responses |
 
