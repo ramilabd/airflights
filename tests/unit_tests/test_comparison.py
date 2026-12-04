@@ -118,3 +118,14 @@ def test_compare_itineraries_reports_added_and_removed_routes():
     assert result["summary"]["added"] == 1
     assert result["summary"]["removed"] == 1
     assert result["summary"]["changed"] == 0
+
+
+
+def test_compare_searches_api_endpoint(test_client):
+    response = test_client.get("/compare_searches")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert set(payload) == {"summary", "added", "removed", "changed", "unchanged"}
+    assert payload["summary"]["before"] == 200
+    assert payload["summary"]["after"] == 172
