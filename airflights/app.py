@@ -12,7 +12,7 @@ from airflights.data_analysis import (
     get_optimal_route,
 )
 from airflights.itinerary_parser import DEFAULT_SEARCH_FILES, parse_itineraries
-from flask import Flask, make_response, redirect, render_template
+from flask import Flask, make_response, redirect, render_template, request
 from flask_restful import Api, Resource
 
 app = Flask(__name__.split('.')[0])
@@ -180,13 +180,19 @@ class SortedPrice(Resource):
         flights = get_all_flights()
         airports = get_all_routes(return_set_airports=True, flights=flights)
 
+        order = request.args.get("order", "asc").lower()
+        if order not in {"asc", "desc"}:
+            return {"error": "order must be 'asc' or 'desc'"}, 400
+
         if source in airports and destination in airports:
             return formatting_time(get_flights_sorted_price(
                 get_flights_filtered_direction(
                     source,
                     destination,
                     flights,
-                ))), 200
+                ),
+                reverse=order == "desc",
+            )), 200
         return [], 404
 
 
@@ -221,13 +227,19 @@ class SortedTime(Resource):
         flights = get_all_flights()
         airports = get_all_routes(return_set_airports=True, flights=flights)
 
+        order = request.args.get("order", "asc").lower()
+        if order not in {"asc", "desc"}:
+            return {"error": "order must be 'asc' or 'desc'"}, 400
+
         if source in airports and destination in airports:
             return formatting_time(get_flights_sorted_time(
                 get_flights_filtered_direction(
                     source,
                     destination,
                     flights,
-                ))), 200
+                ),
+                reverse=order == "desc",
+            )), 200
         return [], 404
 
 
