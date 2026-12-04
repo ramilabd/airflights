@@ -36,7 +36,7 @@ def _segment_changes(before: List[Dict[str, Any]],
         "TicketType",
         "WarningText",
     )
-    for index, (old_segment, new_segment) in enumerate(zip(before, after)):
+    for index, (old_segment, new_segment) in enumerate(zip(before, after, strict=False)):
         for field in fields:
             old_value = old_segment.get(field)
             new_value = new_segment.get(field)
