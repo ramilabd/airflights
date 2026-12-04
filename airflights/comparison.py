@@ -8,17 +8,17 @@ from typing import Any, Dict, List, Tuple
 def _signature(itinerary: Dict[str, Any]) -> Tuple[Any, ...]:
     """Build a schedule-independent identity for an itinerary."""
     directions = []
-    for direction in ("onward", "return"):
-        directions.append(tuple(
-            (
-                segment.get("CarrierCode"),
-                segment.get("FlightNumber"),
-                segment.get("Source"),
-                segment.get("Destination"),
-            )
-            for segment in itinerary[direction]
-        ))
-    return tuple(directions)
+    # Match offers by the outbound route. Return segments are compared as
+    # mutable conditions, so a round-trip offer can match a one-way offer.
+    return tuple(
+        (
+            segment.get("CarrierCode"),
+            segment.get("FlightNumber"),
+            segment.get("Source"),
+            segment.get("Destination"),
+        )
+        for segment in itinerary["onward"]
+    )
 
 
 def _segment_changes(before: List[Dict[str, Any]],
