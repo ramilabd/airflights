@@ -55,12 +55,12 @@ All endpoints use HTTP GET and return JSON, except the home page.
 | `/all_flights` | All offers from the round-trip search file |
 | `/all_routes` | Unique airport routes represented by the offers |
 | `/all_flights/sorted_by_direction/{source}/{destination}` | Offers for an airport pair |
-| `/all_flights/sorted_by_price/{source}/{destination}` | Offers ordered by total price (ascending) |
-| `/all_flights/sorted_by_time/{source}/{destination}` | Offers ordered by total travel time (ascending) |
+| `/all_flights/sorted_by_price/{source}/{destination}?order=asc|desc` | Offers ordered by total price |
+| `/all_flights/sorted_by_time/{source}/{destination}?order=asc|desc` | Offers ordered by total travel time |
 | `/all_flights/optimal_routes/{source}/{destination}` | Balanced offers ranked by combined price and time positions |
 | `/compare_searches` | Compare the two bundled partner-search responses |
 
-Airport codes use the three-letter IATA format, for example `DXB` and `BKK`.
+Airport codes use the three-letter IATA format, for example `DXB` and `BKK`. The optional `order` query parameter accepts `asc` (default) or `desc`.
 
 ### Compare two searches
 
