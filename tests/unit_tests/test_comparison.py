@@ -139,3 +139,42 @@ def test_compare_searches_api_endpoint(test_client):
     assert set(payload) == {"summary", "added", "removed", "changed", "unchanged"}
     assert payload["summary"]["before"] == 200
     assert payload["summary"]["after"] == 172
+
+
+
+def test_compare_itineraries_describes_removed_return_segments():
+    outbound = [{
+        "CarrierCode": "AI",
+        "FlightNumber": "100",
+        "Source": "DXB",
+        "Destination": "BKK",
+    }]
+    return_segment = {
+        "CarrierCode": "AI",
+        "FlightNumber": "101",
+        "Source": "BKK",
+        "Destination": "DXB",
+    }
+    pricing = {"currency": "SGD", "passengers": {}}
+    before = [{
+        "type": "round_trip",
+        "onward": outbound,
+        "return": [return_segment],
+        "pricing": pricing,
+        "total_price": None,
+        "currency": "SGD",
+    }]
+    after = [{
+        "type": "one_way",
+        "onward": outbound,
+        "return": [],
+        "pricing": pricing,
+        "total_price": None,
+        "currency": "SGD",
+    }]
+
+    result = compare_itineraries(before, after)
+    fields = {item["field"]: item for item in result["changed"][0]["changes"]}
+
+    assert fields["return.segments_removed"]["before"] == [return_segment]
+    assert fields["return.segments_removed"]["after"] == []
