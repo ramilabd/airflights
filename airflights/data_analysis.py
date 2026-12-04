@@ -73,10 +73,12 @@ def get_flights_sorted_time(
 def get_flights_filtered_direction(
     source: str,
     destination: str,
+    flights: List[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """Return offers whose first and final airports match the requested pair."""
     filtered = []
-    for offer in get_all_flights():
+    source_flights = get_all_flights() if flights is None else flights
+    for offer in source_flights:
         segments = get_segments(offer)
         if segments and (
             segments[0].get("Source") == source
@@ -88,12 +90,14 @@ def get_flights_filtered_direction(
 
 def get_all_routes(
     return_set_airports: bool = False,
+    flights: List[Dict[str, Any]] = None,
 ) -> Union[List[Dict[str, Any]], set]:
     """Return unique routes or the set of airport codes."""
     routes = {}
     airports = set()
+    source_flights = get_all_flights() if flights is None else flights
 
-    for offer in get_all_flights():
+    for offer in source_flights:
         segments = get_segments(offer)
         if not segments:
             continue
@@ -129,9 +133,10 @@ def get_optimal_route(
     source: str,
     destination: str,
     count: int = 10,
+    flights: List[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     """Rank offers by the sum of their price and duration positions."""
-    filtered = get_flights_filtered_direction(source, destination)
+    filtered = get_flights_filtered_direction(source, destination, flights)
     by_time = get_flights_sorted_time(filtered)
     by_price = get_flights_sorted_price(filtered)
     weights = get_flight_weights(by_time, by_price)
