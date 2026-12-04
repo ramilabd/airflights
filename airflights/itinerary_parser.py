@@ -1,5 +1,6 @@
 """Parse complete Aviasales partner-search XML responses."""
 
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -79,6 +80,7 @@ def _adult_total(pricing: Dict[str, Any]) -> Optional[str]:
     return None
 
 
+@lru_cache(maxsize=4)
 def parse_itineraries(file_path: Path) -> List[Dict[str, Any]]:
     """Parse onward and optional return segments plus all passenger fares."""
     parser = etree.XMLParser(resolve_entities=False, no_network=True)
