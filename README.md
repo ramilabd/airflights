@@ -1,6 +1,6 @@
 # Airflights
 
-[![CI](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml/badge.svg)](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml)
+[![CI](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml/badge.svg?branch=refactor%2Fmodernize-airflights)](https://github.com/ramilabd/airflights/actions/workflows/python-ci.yml?query=branch%3Arefactor%2Fmodernize-airflights)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
